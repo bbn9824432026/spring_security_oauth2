@@ -194,3 +194,24 @@ its realm-role mapper enabled.
 was accepted, but it lacks the required scope or role. Roles and scopes are
 checked from the token, so changing a role does not change an existing token.
 Audience validation is still required before production.
+
+## Lab 7: Logout and sessions
+
+In Keycloak's `learning` realm, open **Clients** → `spring-client` → **Settings**
+and add `http://localhost:8080/signed-out` under **Valid post logout redirect
+URIs**. Save and restart the Spring client.
+
+1. Sign in at http://localhost:8080/.
+2. Visit http://localhost:8080/logout and confirm the logout form.
+3. Keycloak ends its login session and redirects you to `/signed-out`.
+4. Visit http://localhost:8080/ again and sign in.
+
+Spring's logout is a CSRF-protected POST: it clears the local security context
+and session, then redirects the browser to Keycloak's OIDC logout endpoint.
+This may also affect single sign-on for other applications using that Keycloak
+session. If Keycloak shows a confirmation screen, confirm it.
+
+Logging out does not necessarily invalidate a JWT already issued to another
+caller. This resource server validates JWTs locally, so an access token may
+remain usable until it expires. Do not rely on logout alone for immediate
+revocation.

@@ -28,6 +28,11 @@ public class HomeController {
         return Map.of("message", "You are signed in!", "subject", user.getSubject());
     }
 
+    @GetMapping("/signed-out")
+    Map<String, String> signedOut() {
+        return Map.of("message", "You are signed out. Visit / to sign in again.");
+    }
+
     @GetMapping("/call-api")
     Map<String, String> callApi(@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
         return getApiResponse("/api/hello", client);
