@@ -65,3 +65,77 @@ an authorization code to the redirect URI, and Spring exchanges that code for
 tokens. The `openid` scope enables OpenID Connect login; Spring uses the
 realm's issuer URI to discover Keycloak's endpoints. The client secret stays
 on the server and is not sent to your browser.
+
+## Lab 3: Protect an API with a resource server
+
+The resource server is a separate application. It accepts access tokens and
+validates their signature, issuer, and time-based claims using Keycloak's public
+keys. It does not need a client secret or a database.
+
+Keep Keycloak running, then start the API in a new terminal:
+
+```bash
+mvn -f resource-server/pom.xml spring-boot:run
+```
+
+In another terminal, try:
+
+```bash
+curl -i http://localhost:8081/api/public
+curl -i http://localhost:8081/api/hello
+curl -i -H 'Authorization: Bearer invalid' http://localhost:8081/api/hello
+```
+
+The public endpoint returns `200`; the protected endpoint returns `401`
+without a token or with an invalid token.
+
+### Try a valid access token
+
+For this first API experiment, use a separate machine-to-machine client:
+
+1. In Keycloak's `learning` realm, create an OpenID Connect client named
+   `api-test-client`.
+2. Turn **Client authentication** and **Service accounts roles** on. Turn
+   **Standard flow** off and save.
+3. Copy the secret from its **Credentials** tab.
+
+In a terminal, enter that secret when prompted:
+
+```bash
+read -rs -p "API test client secret: " API_CLIENT_SECRET; echo
+ACCESS_TOKEN=$(curl -fsS -u "api-test-client:$API_CLIENT_SECRET" \
+  -d 'grant_type=client_credentials' \
+  http://localhost:8180/realms/learning/protocol/openid-connect/token \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+unset API_CLIENT_SECRET
+curl -i -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8081/api/hello
+unset ACCESS_TOKEN
+```
+
+The response should be `200` with the service account's subject. This token
+represents the client, not `learner`; a later lab will call the API on behalf
+of a signed-in user. Treat the token and secret like passwords.
+
+This introductory configuration does **not** check the token's audience. Before
+production, configure an API-specific audience in Keycloak and validate it in
+the resource server, as well as configuring appropriate scopes or roles.
+
+## Lab 4: Call the API as the signed-in user
+
+1. Keep Keycloak and the resource server running.
+2. Restart the Spring client using the command in Lab 2 so it loads the new code.
+3. Open http://localhost:8080/ and sign in as `learner`.
+4. Open http://localhost:8080/call-api.
+
+You should see the API's JSON response. Its `subject` should match the subject
+shown at http://localhost:8080/. The client retrieves the access token from
+Spring Security's authorized client, then sends it **server-to-server** in the
+`Authorization: Bearer ...` header. The API validates the token; the browser
+does not receive it.
+
+Unlike the Lab 3 service-account token, this token represents the signed-in
+user. If the API is stopped, the call fails. If the token expires, Spring can
+use a refresh token when available; otherwise sign in again.
+
+As in Lab 3, this local example does not validate audience or enforce API
+scopes or roles. Do not use it as-is in production.
