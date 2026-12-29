@@ -139,3 +139,25 @@ use a refresh token when available; otherwise sign in again.
 
 As in Lab 3, this local example does not validate audience or enforce API
 scopes or roles. Do not use it as-is in production.
+
+## Lab 5: Compare ID and access tokens
+
+Restart both Spring applications so they load the changes from this lab.
+With Keycloak running, sign in at http://localhost:8080/ and visit
+http://localhost:8080/token-info. The page shows selected claims, not raw tokens.
+
+The client reads ID token claims from the authenticated user and asks the
+resource server for selected claims from the validated access token. Compare:
+
+- **subject** (`sub`): who the token represents. The subjects should match.
+- **issuer** (`iss`): the Keycloak realm that issued the tokens.
+- **audience** (`aud`): the intended recipient. The ID token is for
+  `spring-client`; the access token's audience can differ depending on
+  Keycloak configuration.
+- **expiresAt** (`exp`): when each token expires.
+- **scope**: access granted in the access token.
+
+An ID token tells the client about authentication; an access token is presented
+to the API. Never use an ID token as an API access token or paste real tokens
+into an online decoder. Although the API displays the access token's audience,
+it does not yet validate that audience; this is a learning-only configuration.

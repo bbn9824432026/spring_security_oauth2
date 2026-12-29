@@ -45,4 +45,18 @@ class ApiSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subject").value("learner-id"));
     }
+
+    @Test
+    void tokenInfoRequiresAuthenticationAndReturnsSelectedClaims() throws Exception {
+        mvc.perform(get("/api/token-info")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/token-info").with(jwt().jwt(token -> token
+                        .subject("learner-id")
+                        .audience(java.util.List.of("example-api"))
+                        .claim("scope", "openid profile"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("learner-id"))
+                .andExpect(jsonPath("$.audience[0]").value("example-api"))
+                .andExpect(jsonPath("$.scope").value("openid profile"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
 }

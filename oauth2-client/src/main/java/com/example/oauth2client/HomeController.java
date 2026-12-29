@@ -1,10 +1,12 @@
 package com.example.oauth2client;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,5 +33,26 @@ public class HomeController {
         request.headers(headers -> headers.setBearerAuth(client.getAccessToken().getTokenValue()));
         return request.retrieve()
                 .body(new ParameterizedTypeReference<Map<String, String>>() {});
+    }
+
+    @GetMapping("/token-info")
+    Map<String, Object> tokenInfo(@AuthenticationPrincipal OidcUser user,
+            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
+        OidcIdToken idToken = user.getIdToken();
+        Map<String, Object> idInfo = new LinkedHashMap<>();
+        idInfo.put("issuer", idToken.getIssuer());
+        idInfo.put("subject", idToken.getSubject());
+        idInfo.put("audience", idToken.getAudience());
+        idInfo.put("expiresAt", idToken.getExpiresAt());
+
+        RestClient.RequestHeadersSpec<?> request = restClient.get()
+                .uri("http://localhost:8081/api/token-info");
+        request.headers(headers -> headers.setBearerAuth(client.getAccessToken().getTokenValue()));
+        Map<String, Object> accessInfo = request.retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("idToken", idInfo);
+        result.put("accessToken", accessInfo);
+        return result;
     }
 }
