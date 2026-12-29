@@ -20,6 +20,16 @@ public class ApiController {
         return Map.of("message", "Your access token was accepted.", "subject", jwt.getSubject());
     }
 
+    @GetMapping("/api/profile")
+    Map<String, String> profile() {
+        return Map.of("message", "Your access token has the profile scope.");
+    }
+
+    @GetMapping("/api/admin")
+    Map<String, String> admin() {
+        return Map.of("message", "Your access token has the api-admin realm role.");
+    }
+
     @GetMapping("/api/token-info")
     Map<String, Object> tokenInfo(@AuthenticationPrincipal Jwt jwt) {
         Map<String, Object> info = new LinkedHashMap<>();

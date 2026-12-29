@@ -10,7 +10,9 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class HomeController {
@@ -28,11 +30,28 @@ public class HomeController {
 
     @GetMapping("/call-api")
     Map<String, String> callApi(@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
+        return getApiResponse("/api/hello", client);
+    }
+
+    @GetMapping("/call-api/profile")
+    Map<String, String> callProfileApi(@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
+        return getApiResponse("/api/profile", client);
+    }
+
+    @GetMapping("/call-api/admin")
+    Map<String, String> callAdminApi(@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
+        return getApiResponse("/api/admin", client);
+    }
+
+    private Map<String, String> getApiResponse(String path, OAuth2AuthorizedClient client) {
         RestClient.RequestHeadersSpec<?> request = restClient.get()
-                .uri("http://localhost:8081/api/hello");
+                .uri("http://localhost:8081" + path);
         request.headers(headers -> headers.setBearerAuth(client.getAccessToken().getTokenValue()));
-        return request.retrieve()
-                .body(new ParameterizedTypeReference<Map<String, String>>() {});
+        try {
+            return request.retrieve().body(new ParameterizedTypeReference<Map<String, String>>() {});
+        } catch (HttpClientErrorException exception) {
+            throw new ResponseStatusException(exception.getStatusCode(), "Resource server rejected the request");
+        }
     }
 
     @GetMapping("/token-info")

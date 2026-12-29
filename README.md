@@ -161,3 +161,36 @@ An ID token tells the client about authentication; an access token is presented
 to the API. Never use an ID token as an API access token or paste real tokens
 into an online decoder. Although the API displays the access token's audience,
 it does not yet validate that audience; this is a learning-only configuration.
+
+## Lab 6: Scopes and roles
+
+The API now has two additional endpoints:
+
+- `/api/profile` requires `SCOPE_profile`. Spring maps the access token's
+  `profile` scope to this authority. We reuse the scope already requested in
+  Lab 2 to demonstrate the mechanism; real APIs should define their own scopes.
+- `/api/admin` requires `ROLE_api-admin`. Our resource server maps Keycloak's
+  `realm_access.roles` claim to `ROLE_` authorities.
+
+Restart both Spring apps and sign in as `learner`. Visit
+http://localhost:8080/call-api/profile: it should return `200`. Visit
+http://localhost:8080/call-api/admin: it should return `403`, provided the
+user does not already have the `api-admin` role.
+
+Now assign the role:
+
+1. In Keycloak's `learning` realm, select **Realm roles** and create
+   `api-admin`.
+2. Select **Users** → `learner` → **Role mapping** → **Assign role**, then
+   assign `api-admin`.
+3. Restart the Spring client and sign in again to obtain a new access token.
+   Visit http://localhost:8080/call-api/admin; it should now return `200`.
+
+The role must appear under `realm_access.roles` in the access token. If it
+doesn't, check that `spring-client` has Keycloak's `roles` client scope and
+its realm-role mapper enabled.
+
+`401` means authentication failed or is missing. `403` means a valid token
+was accepted, but it lacks the required scope or role. Roles and scopes are
+checked from the token, so changing a role does not change an existing token.
+Audience validation is still required before production.
